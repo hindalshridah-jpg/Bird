@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#163c59">
+<title>مغامرة أبطال العلوم</title>
+<style>
+:root{--navy:#163c59;--blue:#dff3ff;--gold:#f4b942;--green:#25834c;--ink:#203449}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(135deg,#e9f7ff,#fff8e8);color:var(--ink);min-height:100vh;padding:16px}
+main{max-width:900px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(23px,5vw,34px);margin:0;color:var(--navy)}.sub{color:#587184;font-size:14px;margin-top:5px}
+.pills{display:flex;gap:8px}.pill{background:white;border:1px solid #d5e5ee;border-radius:14px;padding:10px 14px;font-weight:bold;box-shadow:0 3px 10px #153b5510}
+.card{background:#fff;border:1px solid #dce9ef;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 7px 22px #193c5010}
+.progressrow{display:flex;justify-content:space-between;gap:8px;font-weight:bold;font-size:14px;margin-bottom:9px}.track{height:10px;background:#eaf0f3;border-radius:20px;overflow:hidden}.bar{height:100%;width:0;background:linear-gradient(90deg,#f4b942,#ef9141);transition:width .3s}
+.question{font-size:clamp(19px,4vw,27px);font-weight:900;color:#173e5b;line-height:1.5;margin:8px 0}
+.hintline{font-size:14px;color:#637b8c}
+canvas{display:block;width:100%;height:auto;border-radius:16px;border:1px solid #c9e2ef;touch-action:none;background:#dff3ff}
+.answers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.answer{border:2px solid #dce8ee;background:#fff;border-radius:13px;padding:13px 8px;font-weight:bold;font-size:15px;cursor:pointer;min-height:62px;color:#203449}
+.answer:hover:not(:disabled){border-color:#6ca8ca;background:#f1faff}.answer:disabled{cursor:default;opacity:.85}
+.answer.correct{background:#e0f5e7;border-color:#2a9c59;color:#176336}.answer.wrong{background:#fff0ed;border-color:#dc695a;color:#963a30}
+.actions{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:13px}
+button.primary,button.secondary{border:0;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:bold;cursor:pointer}
+.primary{background:var(--navy);color:white}.secondary{background:#eef4f7;color:#24445a;border:1px solid #d6e4eb!important}
+button:disabled{opacity:.45;cursor:not-allowed}
+.feedback{min-height:28px;text-align:center;font-weight:bold;color:#31546a;margin-top:12px;line-height:1.6}
+.note{font-size:13px;color:#607889;line-height:1.8}
+.overlay{position:fixed;inset:0;background:#102e45dd;display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.modal{max-width:480px;width:100%;background:white;border-radius:22px;padding:25px;text-align:center;box-shadow:0 20px 60px #0004}
+.modal .emoji{font-size:55px}.modal h2{color:#173e5b;margin:8px 0}.modal p{line-height:1.8}
+.hidden{display:none!important}
+@media(max-width:560px){body{padding:10px}.card{padding:12px}.answers{grid-template-columns:1fr}.answer{min-height:48px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main>
+ <header class="top">
+  <div><h1>🚀 مغامرة أبطال العلوم</h1><div class="sub">لعبة المقلاع العلمية • الصف الثالث الابتدائي</div></div>
+  <div class="pills"><div class="pill">⭐ <span id="stars">0</span></div><div class="pill">🏆 <span id="score">0</span></div></div>
+ </header>
+ <section class="card">
+  <div class="progressrow"><span id="stage">المرحلة ١: عالم الكائنات الحية</span><span id="counter">السؤال ١ من ١٢</span></div>
+  <div class="track"><div class="bar" id="bar"></div></div>
+ </section>
+ <section class="card">
+  <div style="font-weight:bold">🧠 تحدي العلوم</div>
+  <div class="question" id="question">استعدي لبدء المغامرة!</div>
+  <div class="hintline" id="instruction">أطلقي الطائر نحو الهدف الذي يحمل الإجابة الصحيحة.</div>
+ </section>
+ <section class="card" style="padding:10px">
+  <canvas id="arena" width="800" height="430" aria-label="ساحة المقلاع والأهداف"></canvas>
+ </section>
+ <section class="card">
+  <div style="font-weight:bold;margin-bottom:10px">🎯 اختاري الإجابة أو أطلقي الطائر نحوها</div>
+  <div class="answers" id="answers"></div>
+  <div class="feedback" id="feedback" aria-live="polite">اسحبي الطائر للخلف ثم اتركيه لينطلق.</div>
+  <div class="actions">
+   <button class="secondary" id="hint">💡 تلميح</button>
+   <button class="primary" id="next" disabled>السؤال التالي ←</button>
+  </div>
+ </section>
+ <section class="card note">
+  <b>طريقة اللعب:</b> اسحبي الطائر من المقلاع إلى الخلف ثم ارفعي إصبعك ليطير. أصيبي أحد الأهداف الثلاثة. يمكنك أيضًا اختيار الإجابة بالضغط عليها. لكل إجابة صحيحة 10 نقاط ونجمة واحدة. اجمعي النجوم في المراحل الأربع!
+ </section>
+</main>
+<div class="overlay" id="welcome">
+ <div class="modal"><div class="emoji">🐦🔬</div><h2>هل أنتِ مستعدة للتحدي؟</h2><p>أكملي ١٢ سؤالًا في أربع مراحل علمية، واجمعي النقاط والنجوم لتصبحي بطلة العلوم!</p><button class="primary" id="start">ابدئي المغامرة 🎮</button></div>
+</div>
+<div class="overlay hidden" id="results">
+ <div class="modal"><div class="emoji">🏆</div><h2>بطلة العلوم!</h2><p id="resultScore"></p><div id="resultStars" style="font-size:27px;margin:12px"></div><p id="resultMessage"></p><button class="primary" id="restart">العب من جديد 🔄</button></div>
+</div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const data=[
+{q:'أيّ مما يلي يُعد كائنًا حيًا؟',a:['الصخرة','القطة','الكرسي'],c:1,h:'يتنفس وينمو ويتغذى.',e:'القطة كائن حي؛ لأنها تنمو وتتنفس وتحتاج إلى الغذاء.'},
+{q:'ما الجزء الذي يمتص الماء من التربة في النبات؟',a:['الجذر','الزهرة','الورقة'],c:0,h:'يوجد عادة تحت التربة.',e:'الجذر يمتص الماء والأملاح من التربة.'},
+{q:'ماذا تحتاج النباتات لتصنع غذاءها؟',a:['ضوء الشمس','الظلام فقط','الرمال فقط'],c:0,h:'مصدر الضوء الطبيعي.',e:'تحتاج النباتات إلى ضوء الشمس والماء والهواء لصنع غذائها.'},
+{q:'أيّ الحيوانات التالية من الثدييات؟',a:['السمكة','العصفور','القطة'],c:2,h:'يلد صغاره ويرضعها.',e:'القطة من الثدييات؛ فهي ترضع صغارها.'},
+{q:'ما الحالة التي يكون عليها الماء في مكعب الثلج؟',a:['سائلة','صلبة','غازية'],c:1,h:'يمكنك إمساك مكعب الثلج.',e:'الثلج هو الماء في الحالة الصلبة.'},
+{q:'ماذا يحدث للماء عند تسخينه حتى يغلي؟',a:['يتحول إلى بخار','يتحول إلى حجر','يختفي نهائيًا'],c:0,h:'تلاحظين تصاعد البخار.',e:'يتحول الماء السائل إلى بخار عند الغليان.'},
+{q:'أيّ المواد التالية تنجذب إلى المغناطيس؟',a:['الخشب','الحديد','الورق'],c:1,h:'مادة تدخل في صناعة بعض الأدوات المعدنية.',e:'المغناطيس يجذب الحديد.'},
+{q:'ما القوة التي تجعل الأشياء تسقط نحو الأرض؟',a:['الجاذبية','الضوء','الصوت'],c:0,h:'تجعلنا نبقى على سطح الأرض.',e:'الجاذبية تسحب الأجسام نحو الأرض.'},
+{q:'أيّ مما يلي مصدر طبيعي للضوء؟',a:['القمر','الشمس','المرآة'],c:1,h:'يضيء لنا في النهار.',e:'الشمس مصدر طبيعي للضوء.'},
+{q:'ما الأداة التي نستخدمها لقياس درجة حرارة الجو؟',a:['مقياس الحرارة','الميزان','المسطرة'],c:0,h:'تقيس مقدار السخونة أو البرودة.',e:'مقياس الحرارة يساعدنا على معرفة درجة حرارة الجو.'},
+{q:'على أيّ طبقة من الأرض نعيش؟',a:['القشرة الأرضية','اللب الداخلي','اللب الخارجي'],c:0,h:'الطبقة الخارجية للأرض.',e:'نعيش على القشرة الأرضية.'},
+{q:'ماذا يحدث للماء عندما يتجمد؟',a:['يتحول إلى غاز','يتحول إلى ثلج','يصبح ترابًا'],c:1,h:'يصبح صلبًا بسبب البرودة.',e:'يتجمد الماء ويتحول من الحالة السائلة إلى الحالة الصلبة.'}
+];
+const stages=['عالم الكائنات الحية','عالم المادة والماء','عالم القوى والطاقة','عالم الأرض والطقس'];
+const canvas=$('arena'),ctx=canvas.getContext('2d'),W=800,H=430,origin={x:125,y:315};
+let idx=0,score=0,stars=0,answered=false,started=false,targets=[],bird={},particles=[],last=0,flight=0,raf=0;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+function setup(){
+ targets=[0,1,2].map(i=>({x:405+i*165,y:270,label:data[idx].a[i],hit:false}));
+ bird={x:origin.x,y:origin.y,vx:0,vy:0,active:false,drag:false};
+ particles=[];
+}
+function drawBird(x,y){
+ ctx.save();ctx.fillStyle='#e94c42';ctx.beginPath();ctx.arc(x,y,19,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='white';ctx.beginPath();ctx.arc(x+6,y-7,7,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#1d3448';ctx.beginPath();ctx.arc(x+8,y-7,3,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#f8b83e';ctx.beginPath();ctx.moveTo(x+16,y);ctx.lineTo(x+29,y+5);ctx.lineTo(x+16,y+9);ctx.fill();
+ ctx.fillStyle='#b72f36';ctx.beginPath();ctx.ellipse(x-7,y+11,10,5,-.3,0,Math.PI*2);ctx.fill();ctx.restore();
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#a8e1ff');sky.addColorStop(1,'#effaff');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#8ccf79';ctx.beginPath();ctx.ellipse(390,440,520,115,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#69b75d';ctx.fillRect(0,390,W,40);
+ for(const x of [85,340,650]){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,65,20,0,7);ctx.arc(x+25,55,26,0,7);ctx.arc(x+52,67,19,0,7);ctx.fill();}
+ ctx.strokeStyle='#80502e';ctx.lineWidth=11;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(108,375);ctx.lineTo(125,292);ctx.lineTo(147,375);ctx.stroke();
+ ctx.strokeStyle='#d29a62';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(125,292);ctx.lineTo(bird.drag?bird.x:origin.x,bird.drag?bird.y:origin.y);ctx.stroke();
+ targets.forEach((t,i)=>{
+  ctx.fillStyle='#a66a3c';ctx.fillRect(t.x-5,t.y+23,10,112);
+  ctx.fillStyle='#d8a36e';ctx.fillRect(t.x-70,t.y-36,140,72);
+  ctx.strokeStyle='#80512d';ctx.lineWidth=4;ctx.strokeRect(t.x-70,t.y-36,140,72);
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(t.x,t.y-13,24,0,7);ctx.fill();
+  ctx.fillStyle='#243b53';ctx.textAlign='center';ctx.font='bold 23px Tahoma';ctx.fillText(String(i+1),t.x,t.y-5);
+  ctx.font='bold 15px Tahoma';wrap(t.label,t.x,t.y+16,126,18);
+ });
+ drawBird(bird.x,bird.y);
+ particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();ctx.globalAlpha=1;});
+}
+function wrap(s,x,y,max,lineH){let lines=[],line='';for(const word of s.split(' ')){let test=line?line+' '+word:word;if(ctx.measureText(test).width>max&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);lines.slice(0,2).forEach((l,i)=>ctx.fillText(l,x,y+i*lineH));}
+function render(){
+ const q=data[idx];$('question').textContent=q.q;$('stage').textContent=`المرحلة ${Math.floor(idx/3)+1}: ${stages[Math.floor(idx/3)]}`;
+ $('counter').textContent=`السؤال ${idx+1} من ١٢`;$('bar').style.width=((idx+1)/12*100)+'%';
+ $('score').textContent=score;$('stars').textContent=stars;$('feedback').textContent='اسحبي الطائر للخلف ثم اتركيه لينطلق.';
+ $('next').disabled=true;$('next').textContent=idx===11?'عرض النتائج 🏆':'السؤال التالي ←';$('hint').disabled=false;
+ $('answers').replaceChildren();
+ q.a.forEach((a,i)=>{const b=document.createElement('button');b.className='answer';b.textContent=`${i+1}. ${a}`;b.addEventListener('click',()=>resolve(i));$('answers').append(b);});
+ setup();draw();
+}
+function burst(x,y,color){for(let j=0;j<20;j++){let a=2*Math.PI*j/20;particles.push({x,y,vx:Math.cos(a)*3.2,vy:Math.sin(a)*3.2,r:4,life:1,color});}}
+function resolve(choice){
+ if(answered)return;answered=true;const q=data[idx],correct=choice===q.c;
+ [...$('answers').children].forEach((b,i)=>{b.disabled=true;if(i===q.c)b.classList.add('correct');if(i===choice&&!correct)b.classList.add('wrong');});
+ if(correct){score+=10;stars++;$('feedback').textContent='🎉 أحسنتِ! '+q.e;burst(targets[choice].x,targets[choice].y,'#ffc83d');}
+ else $('feedback').textContent='💡 الإجابة الصحيحة: '+q.a[q.c]+'. '+q.e;
+ $('score').textContent=score;$('stars').textContent=stars;$('next').disabled=false;$('hint').disabled=true;draw();
+}
+function shootAt(i){
+ if(answered||!started)return;
+ const t=targets[i];bird.active=false;bird.x=t.x;bird.y=t.y-12;draw();resolve(i);
+}
+function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+canvas.addEventListener('pointerdown',e=>{if(!started||answered||bird.active)return;const p=pos(e);if(Math.hypot(p.x-bird.x,p.y-bird.y)<42){bird.drag=true;canvas.setPointerCapture(e.pointerId);}});
+canvas.addEventListener('pointermove',e=>{if(!bird.drag)return;const p=pos(e);bird.x=clamp(p.x,65,origin.x);bird.y=clamp(p.y,240,365);draw();});
+canvas.addEventListener('pointerup',()=>{if(!bird.drag)return;bird.drag=false;let dx=origin.x-bird.x,dy=origin.y-bird.y;if(Math.hypot(dx,dy)<12){bird.x=origin.x;bird.y=origin.y;draw();return;}bird.vx=dx*.105;bird.vy=dy*.105;bird.active=true;flight=0;last=0;});
+function physics(t){
+ if(bird.active&&!answered){
+  if(!last)last=t;const dt=Math.min((t-last)/16.67,2);last=t;
+  bird.vy+=.29*dt;bird.x+=bird.vx*dt;bird.y+=bird.vy*dt;bird.vx*=Math.pow(.998,dt);flight+=dt;
+  targets.forEach((target,i)=>{if(target.hit)return;if(Math.hypot(bird.x-target.x,bird.y-(target.y-13))<48){target.hit=true;resolve(i);}});
+  if(bird.x>820||bird.y>430||bird.y<0||flight>150){bird.active=false;if(!answered)$('feedback').textContent='حاولي مرة أخرى أو اختاري الإجابة بالضغط عليها.';}
+  draw();
+ }
+ particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.08;p.life-=.025;});particles=particles.filter(p=>p.life>0);
+ if(particles.length)draw();
+ raf=requestAnimationFrame(physics);
+}
+function finish(){
+ $('results').classList.remove('hidden');$('resultScore').textContent=`نتيجتك: ${score} من ١٢٠ نقطة`;
+ $('resultStars').textContent='⭐'.repeat(stars)+'☆'.repeat(12-stars);
+ $('resultMessage').textContent=stars>=10?'رائعة! أنتِ عالمة صغيرة متميزة!':stars>=7?'أحسنتِ! لديك معلومات علمية جميلة.':'عمل جميل! واصلي التعلم واكتشاف العلوم.';
+}
+function start(){idx=0;score=0;stars=0;answered=false;started=true;$('welcome').classList.add('hidden');$('results').classList.add('hidden');render();}
+$('start').addEventListener('click',start);$('restart').addEventListener('click',start);
+$('hint').addEventListener('click',()=>{if(!answered)$('feedback').textContent='💡 تلميح: '+data[idx].h;});
+$('next').addEventListener('click',()=>{if(!answered)return;if(idx===11){finish();return;}idx++;answered=false;render();});
+render();raf=requestAnimationFrame(physics);
+})();
+</script>
+</body></html>
